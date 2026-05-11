@@ -1,0 +1,110 @@
+// Bio-Pulse — Database Schema (DBML)
+// https://dbml.dbdiagram.io
+
+Project bio_pulse {
+  database_type: 'PostgreSQL'
+  Note: 'Clinical Trial Analytics & RAG Engine'
+}
+
+Table studies {
+  nct_id                  varchar(15)     [pk, note: 'e.g. NCT06528301']
+  brief_title             text
+  official_title          text
+  org_study_id            varchar(100)
+  sponsor                 varchar(500)
+  sponsor_class           varchar(50)    [note: 'INDUSTRY, NIH, etc.']
+
+  // Status & Dates
+  overall_status          varchar(50)    [note: 'RECRUITING, COMPLETED, etc.']
+  start_date              varchar(20)    [note: 'Partial dates e.g. "2024-03"']
+  primary_completion_date varchar(20)
+  completion_date         varchar(20)
+  study_first_post_date   varchar(20)
+  last_update_post_date   varchar(20)
+
+  // Study Design
+  study_type              varchar(50)
+  phases                  varchar(100)   [note: 'Pipe-separated']
+  enrollment              integer
+  enrollment_type         varchar(30)
+  allocation              varchar(50)
+  intervention_model      varchar(100)
+  primary_purpose         varchar(100)
+  masking                 varchar(100)
+
+  // Conditions & Interventions (flat summaries)
+  conditions              text           [note: 'Pipe-separated']
+  interventions           text           [note: 'Pipe-separated']
+
+  // Free-text (cleaned)
+  brief_summary           text
+  detailed_description    text
+  eligibility_criteria    text
+
+  // Eligibility
+  sex                     varchar(10)
+  age_groups              varchar(100)
+  healthy_volunteers      boolean
+
+  // Outcomes (flat summaries)
+  primary_outcomes        text           [note: 'Pipe-separated']
+  secondary_outcomes      text           [note: 'Pipe-separated']
+
+  // Locations (flat summary)
+  locations               text           [note: 'Pipe-separated']
+
+  // Timestamps
+  created_at              timestamptz    [not null, default: `NOW()`]
+  updated_at              timestamptz    [not null, default: `NOW()`]
+
+  indexes {
+    overall_status [name: 'idx_studies_status']
+    sponsor        [name: 'idx_studies_sponsor']
+    phases         [name: 'idx_studies_phases']
+    study_type     [name: 'idx_studies_study_type']
+  }
+}
+
+Table interventions {
+  id          serial       [pk]
+  nct_id      varchar(15)  [not null, ref: > studies.nct_id]
+  type        varchar(100)
+  name        varchar(500)
+  description text
+
+  indexes {
+    nct_id [name: 'idx_interventions_nct_id']
+  }
+}
+
+Table locations {
+  id       serial           [pk]
+  nct_id   varchar(15)      [not null, ref: > studies.nct_id]
+  facility varchar(500)
+  city     varchar(200)
+  state    varchar(100)
+  zip      varchar(20)
+  country  varchar(100)
+  lat      "double precision"
+  lon      "double precision"
+
+  indexes {
+    nct_id       [name: 'idx_locations_nct_id']
+    country      [name: 'idx_locations_country']
+    (lat, lon)   [name: 'idx_locations_geo']
+  }
+}
+
+Table outcomes {
+  id          serial       [pk]
+  nct_id      varchar(15)  [not null, ref: > studies.nct_id]
+  category    varchar(10)  [not null, note: 'primary or secondary']
+  measure     text
+  description text
+  time_frame  varchar(200)
+
+  indexes {
+    nct_id   [name: 'idx_outcomes_nct_id']
+    category [name: 'idx_outcomes_category']
+  }
+}
